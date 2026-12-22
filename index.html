@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#39b8ff" />
+  <meta name="description" content="NOOB LIFE is a hilarious mobile-first 2D comedy endless runner with cartoon chaos, ragdoll fails, banana peels, angry dogs, confused cows, and unlockable skins." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffd23f' stroke='%231d2330' stroke-width='4'/%3E%3Ccircle cx='32' cy='34' r='18' fill='%23ffe0bd' stroke='%231d2330' stroke-width='4'/%3E%3Cpath d='M16 26c4-12 28-14 33-2-6-3-13-4-20-1-5 2-9 5-13 3z' fill='%235c3a21' stroke='%231d2330' stroke-width='3'/%3E%3Ccircle cx='25' cy='33' r='3.5' fill='%231d2330'/%3E%3Ccircle cx='39' cy='33' r='4.2' fill='%231d2330'/%3E%3Cpath d='M23 43c5 6 14 5 18-1' fill='none' stroke='%231d2330' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <title>NOOB LIFE — Comedy Endless Runner</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Full-bleed live game canvas -->
+    <canvas id="gameCanvas" aria-label="NOOB LIFE game world"></canvas>
+
+    <!-- In-run top HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="hud-score-card">
+          <div class="hud-score-main"><span id="hudScore">0</span><small class="hud-unit">pts</small></div>
+          <div class="hud-sub-row">
+            <span id="hudDistance">0m</span>
+            <span id="hudBestTag" class="hud-best-tag">BEST 0</span>
+          </div>
+        </div>
+        <div id="hudCombo" class="hud-combo hidden">x2</div>
+      </div>
+
+      <div class="hud-center">
+        <div id="eventBanner" class="event-banner hidden">
+          <span id="eventBannerText">DUCK RAIN!</span>
+        </div>
+        <div id="powerupBar" class="powerup-bar hidden">
+          <span id="powerupIcon" class="powerup-icon">🛡️</span>
+          <div class="powerup-track">
+            <div id="powerupFill" class="powerup-fill"></div>
+          </div>
+          <span id="powerupLabel" class="powerup-label">SHIELD</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="coin-pill hud-coin-pill">
+          <span class="coin-dot" aria-hidden="true">$</span>
+          <span id="hudCoins">0</span>
+        </div>
+        <button id="btnPause" class="icon-btn" type="button" aria-label="Pause game" title="Pause (P)">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <rect x="6" y="4" width="4.5" height="16" rx="1.5" fill="currentColor" />
+            <rect x="13.5" y="4" width="4.5" height="16" rx="1.5" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Replay overlay bar -->
+    <div id="replayOverlay" class="replay-overlay hidden" role="region" aria-label="Instant Replay">
+      <div class="replay-frame">
+        <div class="replay-top">
+          <span class="replay-rec"><span class="rec-dot"></span>INSTANT REPLAY</span>
+          <span id="replaySpeedLabel" class="replay-speed">0.5× SLOW-MO</span>
+        </div>
+        <div class="replay-bottom">
+          <button id="btnReplaySlow" class="comic-btn btn-cream btn-sm" type="button">0.5× / 1×</button>
+          <button id="btnReplayRestart" class="comic-btn btn-yellow btn-sm" type="button">↺ Replay Again</button>
+          <button id="btnReplayClose" class="comic-btn btn-coral btn-sm" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+            </svg>
+            <span>Close</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touchControls" class="touch-controls hidden">
+      <button id="btnTouchSlide" class="touch-pad touch-slide" type="button" aria-label="Slide down">
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+          <path d="M12 5v12m0 0-5-5m5 5 5-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>SLIDE</span>
+      </button>
+      <button id="btnTouchJump" class="touch-pad touch-jump" type="button" aria-label="Jump">
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+          <path d="M12 19V7m0 0-5 5m5-5 5 5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>JUMP</span>
+      </button>
+    </div>
+
+    <!-- Toast notifications (achievements, easter eggs, rewards, share feedback) -->
+    <div id="toastStack" class="toast-stack" aria-live="assertive"></div>
+
+    <!-- Main Menu Overlay -->
+    <section id="menuScreen" class="screen-overlay menu-screen" aria-label="Main Menu">
+      <div class="menu-top-bar">
+        <div class="menu-stats">
+          <button id="btnMenuCoins" class="coin-pill clickable-pill" type="button" aria-label="Open character shop">
+            <span class="coin-dot" aria-hidden="true">$</span>
+            <span id="menuCoins">0</span>
+          </button>
+          <div class="trophy-pill" title="Best Score">
+            <span class="trophy-icon" aria-hidden="true">★</span>
+            <span id="menuBest">0</span>
+          </div>
+        </div>
+        <div class="menu-actions-top">
+          <button id="btnQuickMute" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute (M)">
+            <svg id="muteIconOn" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+              <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            </svg>
+            <svg id="muteIconOff" class="hidden" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+              <path d="M16 9l5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button id="btnOpenSettings" class="icon-btn" type="button" aria-label="Open settings" title="Settings">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z" fill="none" stroke="currentColor" stroke-width="2.5" />
+              <path d="M12 3v2.3M12 18.7V21M4.6 7.5l2 1.1M17.4 15.4l2 1.1M3 12h2.3M18.7 12H21M4.6 16.5l2-1.1M17.4 8.6l2-1.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-hero">
+        <button id="logoTitleBtn" class="logo-btn" type="button" aria-label="NOOB LIFE">
+          <h1 class="game-logo">
+            <span class="logo-word logo-noob">NOOB</span>
+            <span class="logo-word logo-life">LIFE</span>
+          </h1>
+        </button>
+        <div id="menuSpeech" class="menu-speech">Run. Slip. Panic. Repeat!</div>
+      </div>
+
+      <div class="menu-bottom-panel">
+        <button id="btnPlay" class="comic-btn btn-play" type="button">
+          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+            <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="#1d2330" stroke-width="1.5" stroke-linejoin="round" />
+          </svg>
+          <span>PLAY</span>
+        </button>
+
+        <nav class="menu-nav-row" aria-label="Game menus">
+          <button id="btnOpenChars" class="comic-btn btn-sky nav-tile" type="button">
+            <span class="nav-emoji" aria-hidden="true">🧢</span>
+            <span>Heroes</span>
+            <span id="badgeChars" class="notif-dot hidden"></span>
+          </button>
+          <button id="btnOpenQuests" class="comic-btn btn-yellow nav-tile" type="button">
+            <span class="nav-emoji" aria-hidden="true">🎁</span>
+            <span>Rewards</span>
+            <span id="badgeRewards" class="notif-dot hidden"></span>
+          </button>
+          <button id="btnOpenBoard" class="comic-btn btn-cream nav-tile" type="button">
+            <span class="nav-emoji" aria-hidden="true">🏆</span>
+            <span>Scores</span>
+          </button>
+        </nav>
+        <p class="menu-hint">Tap / Space to Jump (×2!) • Swipe Down / ↓ to Slide</p>
+      </div>
+    </section>
+
+    <!-- Pause Modal -->
+    <div id="pauseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="comic-modal modal-sm">
+        <h2 id="pauseTitle" class="modal-title">TIME OUT!</h2>
+        <p id="pauseQuip" class="modal-subtitle">Catch your breath, legend.</p>
+        <div class="modal-btn-col">
+          <button id="btnResume" class="comic-btn btn-mint" type="button">▶ RESUME</button>
+          <button id="btnPauseRestart" class="comic-btn btn-yellow" type="button">↺ RESTART</button>
+          <button id="btnPauseSettings" class="comic-btn btn-sky" type="button">⚙ SETTINGS</button>
+          <button id="btnPauseMenu" class="comic-btn btn-cream" type="button">⌂ MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameOverModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="goTitle">
+      <div class="comic-modal modal-gameover">
+        <div class="go-header">
+          <div class="go-badge-row">
+            <span id="goCauseBadge" class="go-cause-badge">💀 BONKED!</span>
+            <span id="goNewBestStamp" class="new-best-stamp hidden">★ NEW BEST!</span>
+          </div>
+          <h2 id="goTitle" class="go-title">POTASSIUM: 1, YOU: 0</h2>
+          <p id="goSubtitle" class="go-subtitle">Gravity just laughed out loud.</p>
+        </div>
+
+        <div class="go-stats-grid">
+          <div class="go-stat-box">
+            <span class="go-stat-label">SCORE</span>
+            <strong id="goScore" class="go-stat-value">0</strong>
+          </div>
+          <div class="go-stat-box">
+            <span class="go-stat-label">DISTANCE</span>
+            <strong id="goDistance" class="go-stat-value">0m</strong>
+          </div>
+          <div class="go-stat-box">
+            <span class="go-stat-label">BEST</span>
+            <strong id="goBest" class="go-stat-value">0</strong>
+          </div>
+          <div class="go-stat-box">
+            <span class="go-stat-label">COINS</span>
+            <strong id="goCoins" class="go-stat-value coin-text">+0</strong>
+          </div>
+        </div>
+
+        <div id="goMiniCallout" class="go-callout hidden"></div>
+
+        <div class="go-actions">
+          <button id="btnRetry" class="comic-btn btn-mint btn-lg-full" type="button">↺ TRY AGAIN</button>
+          <div class="go-secondary-row">
+            <button id="btnWatchReplay" class="comic-btn btn-sky btn-sm-grow" type="button">🎬 Replay</button>
+            <button id="btnShareScore" class="comic-btn btn-yellow btn-sm-grow" type="button">📤 Share Fail</button>
+          </div>
+          <div class="go-secondary-row">
+            <button id="btnGoChars" class="comic-btn btn-cream btn-sm-grow" type="button">🧢 Heroes</button>
+            <button id="btnGoMenu" class="comic-btn btn-cream btn-sm-grow" type="button">⌂ Menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Characters / Wardrobe Modal -->
+    <div id="charsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="charsTitle">
+      <div class="comic-modal modal-lg">
+        <div class="modal-header-bar">
+          <div>
+            <h2 id="charsTitle" class="modal-title-sm">HERO LOCKER</h2>
+            <p class="modal-caption">Spend coins on goofy outfits & trails!</p>
+          </div>
+          <div class="modal-header-right">
+            <div class="coin-pill">
+              <span class="coin-dot" aria-hidden="true">$</span>
+              <span id="shopCoins">0</span>
+            </div>
+            <button class="icon-btn modal-close" data-close="charsModal" type="button" aria-label="Close">✕</button>
+          </div>
+        </div>
+
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-shop-tab="chars" type="button" role="tab">Characters</button>
+          <button class="tab-btn" data-shop-tab="hats" type="button" role="tab">Hats</button>
+          <button class="tab-btn" data-shop-tab="trails" type="button" role="tab">Trails</button>
+        </div>
+
+        <div class="shop-preview-bar">
+          <canvas id="previewCanvas" width="160" height="120" aria-label="Character preview"></canvas>
+          <div class="preview-info">
+            <strong id="previewName">Noob Kid</strong>
+            <p id="previewDesc">Maximum chaos, zero strategy.</p>
+            <button id="previewActionBtn" class="comic-btn btn-mint btn-sm" type="button">EQUIPPED</button>
+          </div>
+        </div>
+
+        <div id="shopGrid" class="shop-grid"></div>
+      </div>
+    </div>
+
+    <!-- Rewards / Daily / Quests / Achievements Modal -->
+    <div id="questsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="questsTitle">
+      <div class="comic-modal modal-lg">
+        <div class="modal-header-bar">
+          <div>
+            <h2 id="questsTitle" class="modal-title-sm">FREE LOOT</h2>
+            <p class="modal-caption">Daily gifts, quests & silly badges.</p>
+          </div>
+          <div class="modal-header-right">
+            <div class="coin-pill">
+              <span class="coin-dot" aria-hidden="true">$</span>
+              <span id="questCoins">0</span>
+            </div>
+            <button class="icon-btn modal-close" data-close="questsModal" type="button" aria-label="Close">✕</button>
+          </div>
+        </div>
+
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-quest-tab="daily" type="button" role="tab">Daily Gift</button>
+          <button class="tab-btn" data-quest-tab="challenges" type="button" role="tab">Quests</button>
+          <button class="tab-btn" data-quest-tab="achievements" type="button" role="tab">Badges</button>
+        </div>
+
+        <div id="questContent" class="quest-content"></div>
+      </div>
+    </div>
+
+    <!-- Leaderboard Modal -->
+    <div id="boardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+      <div class="comic-modal modal-lg">
+        <div class="modal-header-bar">
+          <div>
+            <h2 id="boardTitle" class="modal-title-sm">HALL OF FAILS</h2>
+            <p id="boardStatusText" class="modal-caption">Local arcade leaderboard (Offline Ready)</p>
+          </div>
+          <button class="icon-btn modal-close" data-close="boardModal" type="button" aria-label="Close">✕</button>
+        </div>
+
+        <div class="player-name-row">
+          <label for="playerNameInput" class="input-label">Your Nickname</label>
+          <div class="name-input-group">
+            <input id="playerNameInput" class="comic-input" type="text" maxlength="16" placeholder="NoobHero" />
+            <button id="btnSaveName" class="comic-btn btn-yellow btn-sm" type="button">Save</button>
+          </div>
+        </div>
+
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-board-tab="local" type="button" role="tab">Local Top 10</button>
+          <button class="tab-btn" data-board-tab="online" type="button" role="tab">Online Sync</button>
+        </div>
+
+        <div id="boardContent" class="board-content"></div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="comic-modal modal-md">
+        <div class="modal-header-bar">
+          <h2 id="settingsTitle" class="modal-title-sm">SETTINGS</h2>
+          <button class="icon-btn modal-close" data-close="settingsModal" type="button" aria-label="Close">✕</button>
+        </div>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Sound Effects</strong>
+              <small>Boings, honks, cow moos & sad trombone</small>
+            </div>
+            <button id="toggleSfx" class="toggle-btn on" type="button" aria-pressed="true">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Comedy Music</strong>
+              <small>Bouncy original synth groove</small>
+            </div>
+            <button id="toggleMusic" class="toggle-btn on" type="button" aria-pressed="true">ON</button>
+          </div>
+
+          <div class="setting-row setting-slider-row">
+            <div class="setting-info">
+              <strong>Master Volume</strong>
+              <small id="volumeValueLabel">80%</small>
+            </div>
+            <input id="volumeSlider" class="comic-slider" type="range" min="0" max="100" value="80" aria-label="Master volume" />
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Touch Buttons</strong>
+              <small>Show Jump & Slide pads on screen</small>
+            </div>
+            <button id="toggleTouchBtns" class="toggle-btn on" type="button" aria-pressed="true">AUTO</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Vibration / Haptics</strong>
+              <small>Tiny buzz on bonks & coins (Android)</small>
+            </div>
+            <button id="toggleHaptics" class="toggle-btn on" type="button" aria-pressed="true">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Low FX Mode</strong>
+              <small>Extra battery saving on older phones</small>
+            </div>
+            <button id="toggleLowFx" class="toggle-btn" type="button" aria-pressed="false">OFF</button>
+          </div>
+
+          <div id="bigHeadSettingRow" class="setting-row hidden">
+            <div class="setting-info">
+              <strong>Big Head Mode (SECRET!)</strong>
+              <small>Giant noggin physics unlocked</small>
+            </div>
+            <button id="toggleBigHead" class="toggle-btn" type="button" aria-pressed="false">OFF</button>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-stats">
+            <div><span>Total Runs</span><strong id="statRuns">0</strong></div>
+            <div><span>Total Distance</span><strong id="statDist">0m</strong></div>
+            <div><span>Banana Slips</span><strong id="statBananas">0</strong></div>
+            <div><span>Secrets Found</span><strong id="statSecrets">0/4</strong></div>
+          </div>
+
+          <div class="settings-footer-btns">
+            <button id="btnDoNotPress" class="comic-btn btn-coral btn-sm" type="button">DO NOT PRESS</button>
+            <button id="btnResetData" class="comic-btn btn-cream btn-sm" type="button">Reset Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Share Card Modal -->
+    <div id="shareModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+      <div class="comic-modal modal-md">
+        <div class="modal-header-bar">
+          <h2 id="shareTitle" class="modal-title-sm">FLEX YOUR FAIL</h2>
+          <button class="icon-btn modal-close" data-close="shareModal" type="button" aria-label="Close">✕</button>
+        </div>
+
+        <div class="share-card-wrap">
+          <canvas id="shareCardCanvas" width="720" height="860" aria-label="Shareable score card"></canvas>
+        </div>
+
+        <p id="shareCaptionPreview" class="share-caption-box"></p>
+
+        <div class="share-btn-row">
+          <button id="btnNativeShare" class="comic-btn btn-mint btn-sm-grow" type="button">📤 Share</button>
+          <button id="btnDownloadCard" class="comic-btn btn-yellow btn-sm-grow" type="button">⬇ Save PNG</button>
+          <button id="btnCopyCaption" class="comic-btn btn-sky btn-sm-grow" type="button">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

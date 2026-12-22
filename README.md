@@ -154,7 +154,4 @@ NOOB LIFE works 100% offline by default. To connect a shared global leaderboard,
 
 Original artwork, code, and synthesized audio created for **NOOB LIFE**. No copyrighted characters, logos, or music are used.
 
-Add a `LICENSE` file (e.g. [MIT License](https://choosealicense.com/licenses/mit/)) in your repository if you'd like to specify reuse terms.
-
-
 **✨ Developed with ❤️ by [BIZ FACTORY](https://t.me/bizft)**  
